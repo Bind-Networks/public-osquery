@@ -10,12 +10,12 @@
 #include <string>
 #include <vector>
 
-#include <boost/algorithm/string/join.hpp>
 #include <boost/algorithm/string/trim.hpp>
 
 #include <osquery/filesystem/filesystem.h>
 #include <osquery/logger/logger.h>
 #include <osquery/tables/applications/ai_assistant_chats/claude.h>
+#include <osquery/tables/applications/ai_assistant_chats/transcript.h>
 #include <osquery/utils/json/json.h>
 
 namespace fs = boost::filesystem;
@@ -61,27 +61,7 @@ std::string claudeMessageText(const rapidjson::Value& message) {
     return "";
   }
 
-  if (content->value.IsString()) {
-    return content->value.GetString();
-  }
-
-  if (!content->value.IsArray()) {
-    return "";
-  }
-
-  std::vector<std::string> chunks;
-  for (const auto& block : content->value.GetArray()) {
-    if (!block.IsObject() || stringMember(block, "type") != "text") {
-      continue;
-    }
-
-    auto text = stringMember(block, "text");
-    if (!text.empty()) {
-      chunks.push_back(std::move(text));
-    }
-  }
-
-  return boost::algorithm::join(chunks, "\n\n");
+  return transcriptText(content->value);
 }
 /**
  * @brief Reads and parses Claude transcript files matching a path pattern.
@@ -195,19 +175,9 @@ void parseClaudeTranscript(const std::string& content,
                            const std::string& path,
                            const std::string& application,
                            std::vector<AIAssistantChat>& results) {
-  std::size_t start = 0;
-  while (start <= content.size()) {
-    auto end = content.find('\n', start);
-    if (end == std::string::npos) {
-      parseClaudeTranscriptLine(
-          content.substr(start), path, application, results);
-      break;
-    }
-
-    parseClaudeTranscriptLine(
-        content.substr(start, end - start), path, application, results);
-    start = end + 1;
-  }
+  forEachLine(content, [&](const std::string& line) {
+    parseClaudeTranscriptLine(line, path, application, results);
+  });
 }
 /**
  * @brief Collects Claude Code and Claude Desktop agent-session transcripts.

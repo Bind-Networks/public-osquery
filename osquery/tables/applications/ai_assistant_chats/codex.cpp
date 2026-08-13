@@ -120,18 +120,9 @@ void parseCodexRollout(const std::string& content,
                        std::vector<AIAssistantChat>& results) {
   auto session_id = fs::path(path).stem().string();
 
-  std::size_t start = 0;
-  while (start <= content.size()) {
-    auto end = content.find('\n', start);
-    if (end == std::string::npos) {
-      parseCodexRolloutLine(content.substr(start), path, session_id, results);
-      break;
-    }
-
-    parseCodexRolloutLine(
-        content.substr(start, end - start), path, session_id, results);
-    start = end + 1;
-  }
+  forEachLine(content, [&](const std::string& line) {
+    parseCodexRolloutLine(line, path, session_id, results);
+  });
 }
 /**
  * @brief Collects Codex chat messages from rollout files in the user's home

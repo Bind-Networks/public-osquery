@@ -144,18 +144,9 @@ void parseCopilotCliEvents(const std::string& content,
   // Every session is a directory named after itself, holding the one log.
   auto session_id = fs::path(path).parent_path().filename().string();
 
-  std::size_t start = 0;
-  while (start <= content.size()) {
-    auto end = content.find('\n', start);
-    if (end == std::string::npos) {
-      parseCopilotCliEvent(content.substr(start), path, session_id, results);
-      break;
-    }
-
-    parseCopilotCliEvent(
-        content.substr(start, end - start), path, session_id, results);
-    start = end + 1;
-  }
+  forEachLine(content, [&](const std::string& line) {
+    parseCopilotCliEvent(line, path, session_id, results);
+  });
 }
 
 /**

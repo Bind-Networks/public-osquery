@@ -152,18 +152,9 @@ void parseKimiWire(const std::string& content,
                    std::vector<AIAssistantChat>& results) {
   auto session_id = kimiSessionId(path);
 
-  std::size_t start = 0;
-  while (start <= content.size()) {
-    auto end = content.find('\n', start);
-    if (end == std::string::npos) {
-      parseKimiWireLine(content.substr(start), path, session_id, results);
-      break;
-    }
-
-    parseKimiWireLine(
-        content.substr(start, end - start), path, session_id, results);
-    start = end + 1;
-  }
+  forEachLine(content, [&](const std::string& line) {
+    parseKimiWireLine(line, path, session_id, results);
+  });
 }
 
 /**

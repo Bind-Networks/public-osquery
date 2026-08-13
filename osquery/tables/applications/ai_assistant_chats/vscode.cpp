@@ -111,60 +111,54 @@ bool replayChatSessionJournal(const std::string& content, JSON& session) {
   auto& allocator = document.GetAllocator();
   bool opened = false;
 
-  std::size_t start = 0;
-  while (start <= content.size()) {
-    auto end = content.find('\n', start);
-    auto line = content.substr(
-        start, end == std::string::npos ? std::string::npos : end - start);
-    start = end == std::string::npos ? content.size() + 1 : end + 1;
-
+  forEachLine(content, [&](const std::string& line) {
     if (line.empty()) {
-      continue;
+      return;
     }
 
     auto record = JSON::newObject();
     if (!record.fromString(line) || !record.doc().IsObject()) {
-      continue;
+      return;
     }
 
     auto kind = record.doc().FindMember("kind");
     auto value = record.doc().FindMember("v");
     if (kind == record.doc().MemberEnd() || !kind->value.IsInt() ||
         value == record.doc().MemberEnd()) {
-      continue;
+      return;
     }
 
     if (kind->value.GetInt() == kSessionSnapshotRecord) {
       if (!value->value.IsObject()) {
-        continue;
+        return;
       }
 
       document.CopyFrom(value->value, allocator);
       opened = true;
-      continue;
+      return;
     }
 
     auto path = record.doc().FindMember("k");
     std::string pointer;
     if (!opened || path == record.doc().MemberEnd() ||
         !journalPointer(path->value, pointer)) {
-      continue;
+      return;
     }
 
     rapidjson::Pointer target(pointer.c_str());
     if (!target.IsValid()) {
-      continue;
+      return;
     }
 
     if (kind->value.GetInt() == kSessionSetRecord) {
       rapidjson::Value copy(value->value, allocator);
       target.Set(document, copy);
-      continue;
+      return;
     }
 
     if (kind->value.GetInt() != kSessionAppendRecord ||
         !value->value.IsArray()) {
-      continue;
+      return;
     }
 
     auto* array = target.Get(document);
@@ -177,7 +171,7 @@ bool replayChatSessionJournal(const std::string& content, JSON& session) {
       rapidjson::Value copy(element, allocator);
       array->PushBack(copy, allocator);
     }
-  }
+  });
 
   return opened;
 }

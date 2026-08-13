@@ -111,18 +111,9 @@ void parsePiSession(const std::string& content,
                     std::vector<AIAssistantChat>& results) {
   auto session_id = fs::path(path).stem().string();
 
-  std::size_t start = 0;
-  while (start <= content.size()) {
-    auto end = content.find('\n', start);
-    if (end == std::string::npos) {
-      parsePiSessionLine(content.substr(start), path, session_id, results);
-      break;
-    }
-
-    parsePiSessionLine(
-        content.substr(start, end - start), path, session_id, results);
-    start = end + 1;
-  }
+  forEachLine(content, [&](const std::string& line) {
+    parsePiSessionLine(line, path, session_id, results);
+  });
 }
 
 /**

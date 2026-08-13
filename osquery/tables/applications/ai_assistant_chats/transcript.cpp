@@ -23,7 +23,8 @@ namespace fs = boost::filesystem;
 namespace osquery {
 namespace tables {
 
-std::string transcriptText(const rapidjson::Value& content) {
+std::string transcriptText(const rapidjson::Value& content,
+                           const std::string& separator) {
   if (content.IsString()) {
     return content.GetString();
   }
@@ -58,7 +59,7 @@ std::string transcriptText(const rapidjson::Value& content) {
     }
   }
 
-  return boost::algorithm::join(chunks, "\n\n");
+  return boost::algorithm::join(chunks, separator);
 }
 
 bool transcriptRole(const std::string& name, std::string& role) {
@@ -163,22 +164,9 @@ void parseTranscript(const std::string& content,
                      std::vector<AIAssistantChat>& results) {
   auto session_id = fs::path(path).stem().string();
 
-  std::size_t start = 0;
-  while (start <= content.size()) {
-    auto end = content.find('\n', start);
-    if (end == std::string::npos) {
-      parseTranscriptLine(
-          content.substr(start), path, application, session_id, results);
-      break;
-    }
-
-    parseTranscriptLine(content.substr(start, end - start),
-                        path,
-                        application,
-                        session_id,
-                        results);
-    start = end + 1;
-  }
+  forEachLine(content, [&](const std::string& line) {
+    parseTranscriptLine(line, path, application, session_id, results);
+  });
 }
 
 void collectTranscripts(const fs::path& pattern,

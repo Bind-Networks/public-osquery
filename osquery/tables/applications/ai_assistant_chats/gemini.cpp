@@ -15,6 +15,7 @@
 #include <osquery/filesystem/filesystem.h>
 #include <osquery/logger/logger.h>
 #include <osquery/tables/applications/ai_assistant_chats/gemini.h>
+#include <osquery/tables/applications/ai_assistant_chats/transcript.h>
 #include <osquery/utils/json/json.h>
 
 namespace fs = boost::filesystem;
@@ -45,28 +46,9 @@ const std::string kGeminiChatsDirectory{"chats"};
  * readable text is present.
  */
 std::string geminiContentText(const rapidjson::Value& content) {
-  if (content.IsString()) {
-    return content.GetString();
-  }
-
-  if (content.IsObject()) {
-    return stringMember(content, "text");
-  }
-
-  if (!content.IsArray()) {
-    return "";
-  }
-
-  std::string text;
-  for (const auto& part : content.GetArray()) {
-    if (part.IsString()) {
-      text += part.GetString();
-    } else {
-      text += stringMember(part, "text");
-    }
-  }
-
-  return text;
+  // Gemini streams one reply out as a run of parts, so they stitch back
+  // together with nothing between them rather than as separate blocks.
+  return transcriptText(content, "");
 }
 /**
  * @brief Determines whether user content represents a conversational prompt.
@@ -222,17 +204,9 @@ void parseGeminiSession(const std::string& content,
   GeminiSession session;
   session.session_id = fs::path(path).stem().string();
 
-  std::size_t start = 0;
-  while (start <= content.size()) {
-    auto end = content.find('\n', start);
-    if (end == std::string::npos) {
-      parseGeminiSessionLine(content.substr(start), path, session);
-      break;
-    }
-
-    parseGeminiSessionLine(content.substr(start, end - start), path, session);
-    start = end + 1;
-  }
+  forEachLine(content, [&](const std::string& line) {
+    parseGeminiSessionLine(line, path, session);
+  });
 
   finishGeminiSession(session, results);
 }

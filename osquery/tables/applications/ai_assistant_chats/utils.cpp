@@ -115,6 +115,27 @@ fs::path appDataRoot(const fs::path& home) {
   return home / ".config";
 }
 /**
+ * @brief Splits a whole JSON Lines document into its entries.
+ *
+ * @param content Document to split.
+ * @param handler Callback invoked with each entry.
+ */
+void forEachLine(const std::string& content,
+                 const std::function<void(const std::string&)>& handler) {
+  std::size_t start = 0;
+  while (start <= content.size()) {
+    auto end = content.find('\n', start);
+    if (end == std::string::npos) {
+      handler(content.substr(start));
+      break;
+    }
+
+    handler(content.substr(start, end - start));
+    start = end + 1;
+  }
+}
+
+/**
  * @brief Processes a JSON Lines file one entry at a time.
  *
  * Invokes the handler for each newline-delimited entry and for any final

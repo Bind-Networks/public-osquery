@@ -22,10 +22,16 @@ namespace tables {
  *
  * Accepts the shapes this family of stores writes: a plain string, a
  * single text block, or an array of typed blocks of which only the text
- * ones are the message. Blocks are joined by a blank line, as a reply
- * split across several of them reads as one message.
+ * ones are the message.
+ *
+ * @param content Content value to read the text out of.
+ * @param separator Placed between the blocks of an array. A blank line by
+ * default, as a reply split across several blocks reads as one message;
+ * the stores that stream a single reply out in pieces join them with
+ * nothing instead.
  */
-std::string transcriptText(const rapidjson::Value& content);
+std::string transcriptText(const rapidjson::Value& content,
+                           const std::string& separator = "\n\n");
 
 /**
  * @brief Maps a transcript role name onto the two roles this table reports.

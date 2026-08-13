@@ -66,6 +66,17 @@ std::int64_t timestampMember(const rapidjson::Value& object, const char* name);
 boost::filesystem::path appDataRoot(const boost::filesystem::path& home);
 
 /**
+ * @brief Passes each newline-separated entry of `content` to `handler`.
+ *
+ * The stores this table reads write JSON lines, so a file already held as
+ * one string is split the same way `readJsonLines` splits a stream. A
+ * final entry the file did not terminate with a newline is passed on like
+ * any other.
+ */
+void forEachLine(const std::string& content,
+                 const std::function<void(const std::string&)>& handler);
+
+/**
  * @brief Streams a JSON lines file, one entry at a time to `handler`.
  *
  * A long session's file reaches tens of megabytes, so entries are split
